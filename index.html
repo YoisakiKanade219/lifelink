@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LifeLink Blood Match</title>
+<meta name="description" content="Post urgent blood requests and find compatible donors in your city.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: urgent but calm, clinical clarity, warm toward donors
+   IDEA: a blood-bank board of tagged blood bags — every request is a labelled bag tag
+   PICTURE: the live request board itself, each card led by a big blood-type tag
+   COLOUR and TYPE: blood red field, white/ink panels, amber only for "urgent"; Archivo condensed for tags, Archivo for text
+   LAYOUT: red header band with counts + tabs, then one working view at a time, stacked on phones */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140a0c);--ink:light-dark(#1d1013,#f6ecee);--mut:light-dark(#6d5a5e,#b9a5aa);--pan:light-dark(#faf4f4,#221318);--line:light-dark(#ecdfe1,#3a2329);--red:#b3102c;--red2:light-dark(#8a0b21,#e0425c);--amb:light-dark(#a85a00,#f0a440);--on:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--red);color:var(--on);padding-bottom:0}
+.top{display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;font-stretch:75%;font-weight:800;text-wrap:balance}
+.sub{margin:8px 0 0;max-width:60ch;opacity:.92}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}
+.stat{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:10px 14px;min-width:120px}
+.stat b{display:block;font-size:28px;line-height:1;font-stretch:75%}.stat span{font-size:13px;opacity:.9}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+button.pri,.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+header .btn{border-color:#fff}header .btn.pri{background:#fff;color:var(--red)}header .btn:not(.pri){background:transparent;color:#fff}
+button:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,nav a:focus-visible{outline:3px solid var(--amb);outline-offset:2px}
+button.sm{min-height:36px;padding:0 12px;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:6px}
+nav a{flex:none;color:#fff;text-decoration:none;padding:12px 16px;border-radius:10px 10px 0 0;font-weight:600;opacity:.85}
+nav a.on{background:var(--bg);color:var(--ink);opacity:1}
+main section{display:none}main section.on{display:block}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 6px;font-stretch:80%}
+.lead{color:var(--mut);margin:0 0 18px;max-width:70ch}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:18px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mut)}
+label.chk{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:500;font-size:15px;min-height:44px}
+input,select,textarea{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--red)}
+textarea{min-height:80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:14px}
+.req{display:grid;grid-template-columns:96px minmax(0,1fr);border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--pan)}
+.tag{background:var(--red);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px 6px;text-align:center;gap:4px}
+.tag b{font-size:40px;line-height:1;font-stretch:65%;font-weight:800}.tag span{font-size:13px}
+.req.u-urgent .tag{background:var(--amb)}.req.u-scheduled .tag{background:#5b4a4e}.req.done{opacity:.6}.req.done .tag{background:#7d7276}
+.rb{padding:14px 16px;display:grid;gap:6px}
+.rb h3{margin:0;font-size:19px;line-height:1.2}
+.meta{margin:0;color:var(--mut);font-size:14px}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--red2);color:#fff;white-space:nowrap}
+.pill.urgent{background:var(--amb)}.pill.scheduled,.pill.muted{background:var(--mut)}
+.note{margin:0;font-size:15px}
+.contact{margin:0;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.num{white-space:nowrap;font-weight:600}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.matches{border-top:1px dashed var(--line);padding-top:8px;display:grid;gap:6px}
+.donor{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.chip{flex:none;width:52px;height:44px;border-radius:10px;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:800;font-stretch:70%;font-size:20px}
+.chip.no{background:var(--mut)}
+.donor .who{flex:1 1 160px}.donor .who small{display:block;color:var(--mut);font-size:13px}
+.empty{padding:28px;border:2px dashed var(--line);border-radius:14px;text-align:center;color:var(--mut)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--pan)}
+.form{display:grid;gap:12px}.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.status{font-size:14px;color:var(--mut);min-height:20px;margin:0}
+.verdict{border-radius:14px;padding:22px;background:var(--red);color:#fff}
+.verdict.no{background:var(--pan);color:var(--ink);border:1px solid var(--line)}
+.verdict h3{margin:0 0 8px;font-size:clamp(24px,3vw,32px);line-height:1.1;font-stretch:80%}
+.verdict ul{margin:0;padding-left:20px}
+.scroll{overflow-x:auto}
+table.cmp{border-collapse:collapse;font-size:15px;min-width:460px}
+.cmp th,.cmp td{border:1px solid var(--line);width:52px;height:44px;text-align:center;font-weight:700}
+.cmp th.rh{width:auto;padding:0 10px;text-align:left;white-space:nowrap}
+.cmp td.y{background:var(--red);color:#fff}.cmp td.y.dim{background:color-mix(in srgb,var(--red) 25%,transparent);color:var(--ink)}
+.cmp .hl{outline:3px solid var(--amb);outline-offset:-3px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);background:var(--bg);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,5,8,.55)}
+.dh{background:var(--red);color:#fff;padding:16px 20px;display:flex;justify-content:space-between;align-items:center}
+.dh h2{margin:0;font-size:24px}.dh button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.db{padding:20px}
+.banner{background:light-dark(#fff3e0,#3a2508);color:var(--ink);border-radius:10px;padding:10px 14px;margin:0 0 16px;font-size:15px;display:none}
+.banner.on{display:block}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+.drop{width:92px;height:118px;flex:none}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.08)}30%{transform:scale(1)}}
+.drop{animation:beat 2.4s ease-in-out infinite;transform-origin:50% 70%}
+@media(prefers-reduced-motion:reduce){.drop{animation:none}.toast{transition:none}}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.drop{display:none}.row2{grid-template-columns:minmax(0,1fr)}.req{grid-template-columns:76px minmax(0,1fr)}.tag b{font-size:30px}.stat{min-width:0;flex:1 1 40%}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div>
+    <h1>LifeLink: blood requests matched to donors</h1>
+    <p class="sub">Post an urgent need, find compatible donors in the same city who can give today, and check whether you can donate.</p>
+   </div>
+   <svg class="drop" viewBox="0 0 92 118" aria-hidden="true"><path d="M46 4C46 4 8 52 8 76a38 38 0 0 0 76 0C84 52 46 4 46 4Z" fill="#fff"/><path d="M30 70c0 14 8 24 20 26" stroke="var(--red)" stroke-width="6" fill="none" stroke-linecap="round" opacity=".35"/></svg>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="cta"><button class="btn pri" id="newReq">Post a blood request</button><a class="btn" href="#donors" id="goDonor">Register as a donor</a></div>
+  <nav id="nav"><a href="#requests">Requests</a><a href="#donors">Donors</a><a href="#check">Can I donate?</a><a href="#types">Blood type match</a></nav>
+ </div>
+</header>
+
+<main class="band"><div class="wrap">
+ <p class="banner" id="banner"></p>
+
+ <section id="requests">
+  <h2>Open blood requests</h2>
+  <p class="lead">Each card shows how many registered donors are compatible, in the same city, and past their waiting period. Tap "Show donors" to contact them.</p>
+  <div class="filters">
+   <label>My blood type<select id="fMine"><option value="">Any</option></select></label>
+   <label>City<input id="fCity" placeholder="e.g. Jakarta" list="cities"></label>
+   <label class="chk"><input type="checkbox" id="fDone"> Show fulfilled</label>
+  </div>
+  <div class="grid" id="reqList"></div>
+ </section>
+
+ <section id="donors">
+  <div class="two">
+   <div class="card">
+    <h2>Your donor card</h2>
+    <p class="lead" id="meLead">Register once. Patients who need your type in your city will see you.</p>
+    <form class="form" id="donorForm">
+     <label>Name<input id="dName" required maxlength="60" autocomplete="name"></label>
+     <div class="row2">
+      <label>Blood type<select id="dType" required></select></label>
+      <label>City<input id="dCity" required maxlength="40" list="cities"></label>
+     </div>
+     <label>Phone or WhatsApp<input id="dContact" required maxlength="30" inputmode="tel" placeholder="+62 812 …"></label>
+     <label>Last donation date (leave blank if never)<input type="date" id="dLast"></label>
+     <label class="chk"><input type="checkbox" id="dAvail" checked> Show me to people who need blood</label>
+     <div class="acts"><button class="pri" type="submit">Save donor card</button><button type="button" id="donatedToday">I donated today</button><button type="button" id="dDel" hidden>Remove my card</button></div>
+     <p class="status" id="dStatus"></p>
+    </form>
+   </div>
+   <div>
+    <h2>Registered donors</h2>
+    <div class="filters">
+     <label>Patient's blood type<select id="gType"><option value="">Any</option></select></label>
+     <label>City<input id="gCity" placeholder="Any" list="cities"></label>
+     <label class="chk"><input type="checkbox" id="gElig" checked> Can donate now</label>
+    </div>
+    <div id="donorList"></div>
+   </div>
+  </div>
+ </section>
+
+ <section id="check">
+  <div class="two">
+   <div class="card">
+    <h2>Can I donate?</h2>
+    <p class="lead">A quick pre-check using common whole-blood rules. Staff at the donation site make the final decision.</p>
+    <form class="form" id="chk">
+     <div class="row2"><label>Age<input type="number" id="cAge" min="10" max="99" value="25" inputmode="numeric"></label><label>Weight (kg)<input type="number" id="cWt" min="20" max="250" value="60" inputmode="numeric"></label></div>
+     <label>Last whole-blood donation<input type="date" id="cLast"></label>
+     <label class="chk"><input type="checkbox" id="cWell" checked> I feel healthy today (no fever, cold or flu)</label>
+     <label class="chk"><input type="checkbox" id="cTat"> Tattoo or piercing in the last 6 months</label>
+     <label class="chk"><input type="checkbox" id="cPreg"> Pregnant, or gave birth or breastfeeding recently</label>
+     <label class="chk"><input type="checkbox" id="cMed"> Taking antibiotics or recovering from an infection</label>
+    </form>
+   </div>
+   <div><div class="verdict" id="verdict"></div>
+    <p class="meta" style="margin-top:12px">Rules used: age 17–65, weight at least 45 kg, at least 8 weeks (56 days) since your last whole-blood donation. Rules differ between countries and blood services, so check with yours.</p>
+   </div>
+  </div>
+ </section>
+
+ <section id="types">
+  <h2>Who can give to whom</h2>
+  <p class="lead">Red-cell compatibility. Rows are donors, columns are patients. O− can give to every patient; AB+ patients can receive from every type.</p>
+  <div class="filters"><label>Highlight patient type<select id="tSel"></select></label></div>
+  <p class="meta" id="tSum" style="margin-bottom:12px"></p>
+  <div class="scroll"><table class="cmp" id="cmp"></table></div>
+ </section>
+</div></main>
+
+<footer class="band"><div class="wrap">Requests and donor cards on LifeLink are public: anyone who visits this site can see them, including phone numbers. Only post what you are comfortable sharing. In an emergency, call your hospital or local blood service first.</div></footer>
+
+<datalist id="cities"></datalist>
+
+<dialog id="reqDlg">
+ <div class="dh"><h2>Post a blood request</h2><button class="sm" id="closeDlg" type="button">Close</button></div>
+ <form class="form db" id="reqForm">
+  <div class="row2"><label>Blood type needed<select id="rType" required></select></label><label>Units (bags)<input type="number" id="rUnits" min="1" max="50" value="2" required></label></div>
+  <label>Hospital<input id="rHosp" required maxlength="80"></label>
+  <div class="row2"><label>City<input id="rCity" required maxlength="40" list="cities"></label><label>Needed by<input type="date" id="rDate" required></label></div>
+  <label>Urgency<select id="rUrg"><option value="critical">Critical: within 24 hours</option><option value="urgent">Urgent: within a few days</option><option value="scheduled">Scheduled: planned surgery</option></select></label>
+  <label>Contact name and phone<input id="rContact" required maxlength="80" placeholder="Rina, +62 812 …"></label>
+  <label>Note (optional)<textarea id="rNote" maxlength="300" placeholder="Ward, patient initials, where to donate"></textarea></label>
+  <button class="pri" type="submit">Post request</button>
+  <p class="status" id="rStatus"></p>
+ </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const TYPES=['O-','O+','A-','A+','B-','B+','AB-','AB+'];
+const RECV={'O-':['O-'],'O+':['O+','O-'],'A-':['A-','O-'],'A+':['A+','A-','O+','O-'],'B-':['B-','O-'],'B+':['B+','B-','O+','O-'],'AB-':['AB-','A-','B-','O-'],'AB+':TYPES};
+const GAP=56,URANK={critical:0,urgent:1,scheduled:2};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pretty=t=>String(t).replace('-','−');
+const today=()=>new Date().toLocaleDateString('en-CA');
+const days=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/864e5);
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return d.toLocaleDateString('en-CA')};
+const fmt=s=>s?new Date(s+'T12:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
+const norm=s=>String(s||'').trim().toLowerCase();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let reqDocs=new Map(),donDocs=new Map(),me=null,mod=false,local=false;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)}
+function banner(m){const b=$('#banner');b.textContent=m||'';b.classList.toggle('on',!!m)}
+const canGiveNow=d=>!d.last||days(d.last,today())>=GAP;
+const nextOk=d=>d.last?addDays(d.last,GAP):today();
+const donorList=()=>[...donDocs.entries()].map(([id,d])=>({...d,uid:id})).filter(d=>TYPES.includes(d.type));
+const reqList=()=>{const out=[];for(const[id,doc]of reqDocs)for(const r of(doc.items||[]))if(TYPES.includes(r.type))out.push({...r,owner:id,sample:doc.sample||r.sample});return out};
+function matchesFor(r){return donorList().filter(d=>d.available!==false&&RECV[r.type].includes(d.type)&&norm(d.city)===norm(r.city)&&canGiveNow(d))}
+function pledgesFor(r){const key=r.owner+':'+r.id;return donorList().filter(d=>(d.pledges||[]).includes(key))}
+
+const SB=window.LIFELINE_CONFIG||{};let sb=null;
+const fromReq=x=>({id:x.id,type:x.blood_type,units:x.units,hospital:x.hospital,city:x.city,needBy:x.need_by,urgency:x.urgency,contact:x.contact,note:x.note||'',status:x.status,created:x.created_at});
+const fromDon=x=>({name:x.name,type:x.blood_type,city:x.city,contact:x.contact,last:x.last_donation||'',available:x.available!==false,pledges:x.pledges||[],created:x.created_at});
+const toReq=r=>({blood_type:r.type,units:r.units,hospital:r.hospital,city:r.city,need_by:r.needBy,urgency:r.urgency,contact:r.contact,note:r.note,status:r.status});
+const toDon=d=>({owner:me,name:d.name,blood_type:d.type,city:d.city,contact:d.contact,last_donation:d.last||null,available:d.available,pledges:d.pledges||[]});
+function fail(e){toast(e&&/row-level|policy|JWT|auth/i.test(e.message||'')?'Not allowed. Reload the page and try again.':'Could not save. Check your connection and try again.');throw e}
+async function load(){
+ const[r,d]=await Promise.all([sb.from('requests').select('*').order('created_at',{ascending:false}).limit(500),sb.from('donors').select('*').limit(3000)]);
+ if(r.error||d.error)throw r.error||d.error;
+ reqDocs=new Map();for(const row of r.data){if(!reqDocs.has(row.owner))reqDocs.set(row.owner,{items:[]});reqDocs.get(row.owner).items.push(fromReq(row))}
+ donDocs=new Map(d.data.map(x=>[x.owner,fromDon(x)]));render()}
+const api={
+ async addReq(r){if(local){const doc=reqDocs.get(me)||{items:[]};doc.items.push(r);reqDocs.set(me,doc);return render()}
+  const{error}=await sb.from('requests').insert(toReq(r));if(error)fail(error);await load()},
+ async setStatus(owner,id,status){if(local){reqDocs.get(owner).items.find(r=>r.id===id).status=status;return render()}
+  const{error}=await sb.from('requests').update({status}).eq('id',id);if(error)fail(error);await load()},
+ async delReq(owner,id){if(local){const doc=reqDocs.get(owner);doc.items=doc.items.filter(r=>r.id!==id);return render()}
+  const{error}=await sb.from('requests').delete().eq('id',id);if(error)fail(error);await load()},
+ async saveDon(d){if(local){donDocs.set(me,d);return render()}
+  const{error}=await sb.from('donors').upsert(toDon(d),{onConflict:'owner'});if(error)fail(error);await load()},
+ async delDon(){if(local){donDocs.delete(me);return render()}
+  const{error}=await sb.from('donors').delete().eq('owner',me);if(error)fail(error);await load()}
+};
+function needId(){if(!me){toast('Still connecting. Try again in a moment.');return false}return true}
+
+function contactHtml(c){const s=String(c||'');const d=s.replace(/[^\d+]/g,'');const wa=/^\+\d{8,15}$/.test(d)?`<a class="btn sm" style="min-height:36px" href="https://wa.me/${d.slice(1)}" target="_blank" rel="noopener">WhatsApp</a>`:'';
+ return `<span class="num">${esc(s)}</span><button class="sm" type="button" data-copy="${esc(s)}">Copy</button>${wa}`}
+
+function renderStats(){const rs=reqList().filter(r=>r.status!=='done'),ds=donorList().filter(d=>d.available!==false);
+ const s=[[rs.length,'open requests'],[rs.filter(r=>r.urgency==='critical').length,'critical'],[ds.length,'donors registered'],[ds.filter(canGiveNow).length,'can donate now']];
+ $('#stats').innerHTML=s.map(([n,l])=>`<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}
+
+const openMatch=new Set();
+function renderReqs(){
+ const mine=$('#fMine').value,city=norm($('#fCity').value),showDone=$('#fDone').checked;
+ let rs=reqList().filter(r=>(showDone||r.status!=='done')&&(!city||norm(r.city).includes(city))&&(!mine||RECV[r.type].includes(mine)));
+ rs.sort((a,b)=>(a.status==='done')-(b.status==='done')||URANK[a.urgency]-URANK[b.urgency]||String(a.needBy).localeCompare(String(b.needBy)));
+ const myD=me&&donDocs.get(me);
+ if(!rs.length){$('#reqList').innerHTML=`<div class="empty">${reqList().length?'No requests match these filters.':'No blood requests yet. When someone needs blood, post it here so donors can respond.'}</div>`;return}
+ $('#reqList').innerHTML=rs.map(r=>{const m=matchesFor(r),p=pledgesFor(r),key=r.owner+':'+r.id,pledged=myD&&(myD.pledges||[]).includes(key);
+  const own=r.owner===me,late=r.status!=='done'&&r.needBy&&r.needBy<today();
+  const open=openMatch.has(key);
+  return `<article class="req u-${esc(r.urgency)}${r.status==='done'?' done':''}"><div class="tag"><b>${esc(pretty(r.type))}</b><span>${esc(r.units)} unit${r.units==1?'':'s'}</span></div><div class="rb">
+  <h3>${esc(r.hospital)}</h3>
+  <p class="meta">${esc(r.city)} · needed by ${esc(fmt(r.needBy))} ${r.status==='done'?'<span class="pill muted">Fulfilled</span>':`<span class="pill ${esc(r.urgency)}">${esc(r.urgency[0].toUpperCase()+r.urgency.slice(1))}</span>`}${late?' <span class="pill muted">Past date</span>':''}${r.sample?' <span class="pill muted">Sample</span>':''}</p>
+  ${r.note?`<p class="note">${esc(r.note)}</p>`:''}
+  <p class="contact">${contactHtml(r.contact)}</p>
+  <p class="meta">${m.length} matching donor${m.length===1?'':'s'} in ${esc(r.city)} · ${p.length} offered to donate</p>
+  <div class="acts">${r.status!=='done'?`<button class="sm pri" data-match="${esc(key)}">${open?'Hide donors':'Show donors'}</button><button class="sm" data-pledge="${esc(key)}">${pledged?'Withdraw offer':'I can donate'}</button>`:''}
+  ${own?`<button class="sm" data-done="${esc(key)}">${r.status==='done'?'Reopen':'Mark fulfilled'}</button>`:''}${own||mod?`<button class="sm" data-del="${esc(key)}">Delete</button>`:''}</div>
+  ${open?`<div class="matches">${donorRows(m,r,p)}</div>`:''}
+ </div></article>`}).join('')}
+
+function donorRows(m,r,p){
+ const offered=p.filter(d=>!m.includes(d));
+ const all=[...p.filter(d=>m.includes(d)),...m.filter(d=>!p.includes(d)),...offered];
+ if(!all.length)return `<p class="meta">No compatible donor in ${esc(r.city)} can give right now. Share this request, or contact the hospital's blood bank.</p>`;
+ return all.map(d=>donorRow(d,p.includes(d))).join('')}
+function donorRow(d,offered){const ok=canGiveNow(d);
+ return `<div class="donor"><span class="chip${ok?'':' no'}">${esc(pretty(d.type))}</span><span class="who"><b>${esc(d.name)}</b>${offered?' <span class="pill">Offered</span>':''}${d.sample?' <span class="pill muted">Sample</span>':''}<small>${esc(d.city)} · ${ok?'can donate now':'can donate from '+esc(fmt(nextOk(d)))}</small></span><span class="contact">${contactHtml(d.contact)}</span></div>`}
+
+function renderDonors(){
+ const t=$('#gType').value,city=norm($('#gCity').value),el=$('#gElig').checked;
+ let ds=donorList().filter(d=>d.available!==false&&(!t||RECV[t].includes(d.type))&&(!city||norm(d.city).includes(city))&&(!el||canGiveNow(d)));
+ ds.sort((a,b)=>norm(a.city).localeCompare(norm(b.city))||a.type.localeCompare(b.type));
+ $('#donorList').innerHTML=ds.length?ds.map(d=>donorRow(d,false)).join(''):`<div class="empty">${donorList().length?'No donors match these filters.':'No donors yet. Be the first: fill in your donor card.'}</div>`}
+
+let formFilled=false;
+function renderMe(){const d=me&&donDocs.get(me);$('#dDel').hidden=!d;
+ if(d){$('#meLead').textContent=canGiveNow(d)?`You're registered as ${pretty(d.type)} in ${d.city}, and you can donate now.`:`You're registered as ${pretty(d.type)} in ${d.city}. You can donate again from ${fmt(nextOk(d))}.`;
+  if(!formFilled){$('#dName').value=d.name||'';$('#dType').value=d.type;$('#dCity').value=d.city||'';$('#dContact').value=d.contact||'';$('#dLast').value=d.last||'';$('#dAvail').checked=d.available!==false;formFilled=true}}
+ else $('#meLead').textContent=me||local?'Register once. Patients who need your type in your city will see you.':'Sign in to claude.ai to register as a donor.'}
+
+function renderCities(){const s=new Set();for(const r of reqList())s.add(String(r.city).trim());for(const d of donorList())s.add(String(d.city).trim());
+ $('#cities').innerHTML=[...s].filter(Boolean).sort().map(c=>`<option value="${esc(c)}">`).join('')}
+
+function render(){renderStats();renderReqs();renderDonors();renderMe();renderCities()}
+
+function verdict(){const age=+$('#cAge').value,wt=+$('#cWt').value,last=$('#cLast').value,why=[];let from=null;
+ if(age<17)why.push('Donors usually need to be at least 17.');if(age>65)why.push('Many services set 65 as the upper age for donors. Some accept regular donors who are older, so ask yours.');
+ if(wt<45)why.push('You need to weigh at least 45 kg.');
+ if(last){const g=days(last,today());if(g<GAP){from=addDays(last,GAP);why.push(`Your body needs 8 weeks to rebuild. Your next possible date is ${fmt(from)}.`)}}
+ if(!$('#cWell').checked)why.push('Wait until you feel completely well.');
+ if($('#cTat').checked)why.push('Wait 6 months after a tattoo or piercing.');
+ if($('#cPreg').checked)why.push('Wait until after pregnancy and breastfeeding; your clinic will advise how long.');
+ if($('#cMed').checked)why.push('Wait until the infection has cleared and your antibiotics have finished.');
+ const v=$('#verdict');v.classList.toggle('no',!!why.length);
+ v.innerHTML=why.length?`<h3>Not today</h3><ul>${why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:`<h3>You can probably donate</h3><p style="margin:0">Eat a proper meal, drink plenty of water, and bring ID. Then find an open request or register your donor card.</p>`}
+
+function renderCmp(){const sel=$('#tSel').value;
+ $('#cmp').innerHTML=`<tr><th class="rh">Donor ↓ / Patient →</th>${TYPES.map(t=>`<th class="${t===sel?'hl':''}">${pretty(t)}</th>`).join('')}</tr>`+
+ TYPES.map(dn=>`<tr><th class="rh">${pretty(dn)}</th>${TYPES.map(p=>{const y=RECV[p].includes(dn);return `<td class="${y?'y':''}${y&&sel&&p!==sel?' dim':''}${p===sel?' hl':''}" aria-label="${y?'compatible':'not compatible'}">${y?'✓':''}</td>`}).join('')}</tr>`).join('');
+ $('#tSum').textContent=sel?`A ${pretty(sel)} patient can receive from: ${RECV[sel].map(pretty).join(', ')}.`:''}
+
+const opts=(sel,blank)=>{sel.innerHTML=(blank?`<option value="">${blank}</option>`:'')+TYPES.map(t=>`<option value="${t}">${pretty(t)}</option>`).join('')};
+opts($('#fMine'),'Any');opts($('#gType'),'Any');opts($('#dType'));opts($('#rType'));opts($('#tSel'),'None');$('#tSel').value='A+';
+$('#dType').value='O+';
+
+function route(){const h=location.hash.slice(1),ids=['requests','donors','check','types'],cur=ids.includes(h)?h:'requests';
+ for(const id of ids)document.getElementById(id).classList.toggle('on',id===cur);
+ for(const a of document.querySelectorAll('#nav a'))a.classList.toggle('on',a.getAttribute('href')==='#'+cur)}
+addEventListener('hashchange',route);route();
+
+for(const id of['#fMine','#fCity','#fDone'])$(id).addEventListener('input',renderReqs);
+for(const id of['#gType','#gCity','#gElig'])$(id).addEventListener('input',renderDonors);
+$('#chk').addEventListener('input',verdict);$('#tSel').addEventListener('input',renderCmp);
+try{const s=localStorage.getItem('ll-mine');if(s&&TYPES.includes(s))$('#fMine').value=s;$('#fMine').addEventListener('change',()=>{try{localStorage.setItem('ll-mine',$('#fMine').value)}catch(e){}})}catch(e){}
+
+const dlg=$('#reqDlg');
+$('#newReq').addEventListener('click',()=>{if(!needId())return;$('#rDate').value=$('#rDate').value||today();$('#rDate').min=today();$('#rStatus').textContent='';dlg.showModal()});
+$('#closeDlg').addEventListener('click',()=>dlg.close());
+$('#reqForm').addEventListener('submit',async e=>{e.preventDefault();if(!needId())return;
+ const r={id:uid(),type:$('#rType').value,units:Math.max(1,Math.min(50,+$('#rUnits').value||1)),hospital:$('#rHosp').value.trim(),city:$('#rCity').value.trim(),needBy:$('#rDate').value,urgency:$('#rUrg').value,contact:$('#rContact').value.trim(),note:$('#rNote').value.trim(),status:'open',created:Date.now()};
+ $('#rStatus').textContent='Posting…';
+ try{await api.addReq(r);dlg.close();$('#reqForm').reset();$('#rUnits').value=2;location.hash='requests';toast('Request posted.')}catch(e){$('#rStatus').textContent='Not posted.'}});
+$('#goDonor').addEventListener('click',()=>setTimeout(()=>$('#dName').focus(),50));
+
+function saveDonor(extra){if(!needId())return;const old=donDocs.get(me)||{};
+ const d={name:$('#dName').value.trim(),type:$('#dType').value,city:$('#dCity').value.trim(),contact:$('#dContact').value.trim(),last:$('#dLast').value||'',available:$('#dAvail').checked,pledges:old.pledges||[],...extra};
+ if(!d.name||!d.city||!d.contact){$('#dStatus').textContent='Fill in name, city and phone first.';return}
+ $('#dStatus').textContent='Saving…';
+ api.saveDon(d).then(()=>{$('#dStatus').textContent='Saved.';toast('Donor card saved.')},()=>{$('#dStatus').textContent='Not saved.'})}
+$('#donorForm').addEventListener('submit',e=>{e.preventDefault();saveDonor()});
+$('#donatedToday').addEventListener('click',()=>{$('#dLast').value=today();saveDonor({last:today()})});
+$('#dDel').addEventListener('click',()=>{const b=$('#dDel');if(b.dataset.sure){api.delDon().then(()=>{formFilled=false;$('#donorForm').reset();toast('Donor card removed.')},()=>{});delete b.dataset.sure;b.textContent='Remove my card'}else{b.dataset.sure=1;b.textContent='Tap again to remove'}});
+
+$('#reqList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ const k=b.dataset.match||b.dataset.pledge||b.dataset.done||b.dataset.del;
+ if(b.dataset.copy!=null)return;if(!k)return;
+ const[owner,id]=k.split(':');
+ if(b.dataset.match){openMatch.has(k)?openMatch.delete(k):openMatch.add(k);renderReqs();return}
+ if(b.dataset.pledge){if(!needId())return;const d=donDocs.get(me);if(!d){toast('Save your donor card first.');location.hash='donors';return}
+  const p=new Set(d.pledges||[]);p.has(k)?p.delete(k):p.add(k);api.saveDon({...d,pledges:[...p]}).then(()=>toast(p.has(k)?'Thank you. Now call the contact to arrange it.':'Offer withdrawn.'),()=>{});return}
+ const doc=reqDocs.get(owner);if(!doc)return;const r=doc.items.find(x=>x.id===id);if(!r)return;
+ if(b.dataset.done){api.setStatus(owner,id,r.status==='done'?'open':'done').catch(()=>{});return}
+ if(b.dataset.del){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}
+  api.delReq(owner,id).then(()=>toast('Request deleted.'),()=>{})}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);toast('Number copied.')}catch(x){toast('Copy blocked. Select the number instead.')}});
+
+verdict();renderCmp();render();
+
+(async()=>{
+ if(!SB.url||!SB.anonKey||!window.supabase){local=true;me='local';banner('Demo mode: this copy is not connected to a database yet, so entries stay on this screen only. Add your Supabase details in config.js.');render();return}
+ $('#reqList').innerHTML='<div class="empty">Loading requests…</div>';
+ try{
+  sb=window.supabase.createClient(SB.url,SB.anonKey);
+  let{data:{session}}=await sb.auth.getSession();
+  if(!session){const res=await sb.auth.signInAnonymously();if(res.error)throw res.error;session=res.data.session}
+  me=session.user.id;
+  await load();
+  let t=null;const soon=()=>{clearTimeout(t);t=setTimeout(()=>load().catch(()=>{}),800)};
+  sb.channel('lifeline').on('postgres_changes',{event:'*',schema:'public',table:'requests'},soon).on('postgres_changes',{event:'*',schema:'public',table:'donors'},soon).subscribe();
+  setInterval(()=>{if(!document.hidden)load().catch(()=>{})},60000);
+ }catch(e){banner('Could not connect to the database. Check your internet connection and reload. If this keeps happening, the site owner should check the Supabase setup.');render()}
+})();
+}
+</script>
+</body>
+</html>
